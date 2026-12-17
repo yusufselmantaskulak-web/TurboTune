@@ -21,6 +21,7 @@ class Check:
     category = ""
     description = ""
     can_apply = False
+    auto = True  # "Hepsini Etkinleştir" bunu uygular mı
     reversible = True
     needs_restart = False
     needs_logoff = False
