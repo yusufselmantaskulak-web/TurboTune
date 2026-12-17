@@ -20,6 +20,9 @@ class FakeSystem(System):
     def reg_delete(self, root, path, name):
         self.reg.pop((root, path, name), None)
 
+    def reg_enum(self, root, path):
+        return [(n, v[0]) for (r, p, n), v in self.reg.items() if r == root and p == path]
+
     def run(self, args):
         self.ran.append(tuple(args))
         return self.commands.get(tuple(args), "")
