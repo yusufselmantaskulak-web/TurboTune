@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox
 from . import __version__, i18n
 from .amd.adlx import open_amd
 from .backup import BackupStore
-from .checks.amd import OC_PROFILES, apply_oc, reset_oc
+from .checks.amd import OC_PROFILES, apply_oc, oc_state, reset_oc
 from .checks.base import Status
 from .checks.info import BiosRebootAction, bios_steps
 from .engine import Engine, build_checks
@@ -113,6 +113,7 @@ class App:
         self.page = "nav_overview"
         self.busy = ""
         self.oc_unlocked = False
+        self.oc = {"support": {}, "at_factory": True}
         self.selection = {}
 
         root.title(f"TurboTune {__version__}")
@@ -149,10 +150,11 @@ class App:
         refresh = api.refresh_rate() if api else 0
         engine = Engine(self.system, build_checks(hw, api), self.store)
         engine.scan_all()
-        return hw, api, refresh, engine
+        oc = oc_state(api) if api else {"support": {}, "at_factory": True}
+        return hw, api, refresh, engine, oc
 
     def _loaded(self, result):
-        self.hw, self.api, self.refresh, self.engine = result
+        self.hw, self.api, self.refresh, self.engine, self.oc = result
         self.reset_selection()
         self.render()
 
@@ -310,7 +312,7 @@ class App:
             ).pack(side="right")
 
     def page_oc(self, body):
-        support = self.api.auto_tuning_support() if self.api else {}
+        support = self.oc["support"]
         if not any(support.values()):
             label(body, t("oc_unsupported"), 12, MUTED, wrap=760).pack(anchor="w")
             return
@@ -320,7 +322,7 @@ class App:
         if not self.oc_unlocked:
             button(warn, t("oc_accept"), self.unlock_oc, True).pack(anchor="w", pady=(14, 0))
             return
-        at_factory = self.api.tuning_at_factory()
+        at_factory = self.oc["at_factory"]
         label(body, t("oc_state_factory" if at_factory else "oc_state_tuned"), 11, GOOD if at_factory else WARN).pack(
             anchor="w", pady=(14, 6)
         )
@@ -416,10 +418,22 @@ class App:
     def run_oc(self, profile):
         if not messagebox.askyesno(t("confirm_title"), t("oc_" + profile) + "\n\n" + t("oc_warning")):
             return
-        self.run_bg(lambda: apply_oc(self.api, profile), lambda _r: self.render(), t("working"))
+        def work():
+            apply_oc(self.api, profile)
+            return oc_state(self.api)
+
+        self.run_bg(work, self._oc_done, t("working"))
 
     def factory(self):
-        self.run_bg(lambda: reset_oc(self.api), lambda _r: self.render(), t("working"))
+        def work():
+            reset_oc(self.api)
+            return oc_state(self.api)
+
+        self.run_bg(work, self._oc_done, t("working"))
+
+    def _oc_done(self, state):
+        self.oc = state
+        self.render()
 
     def save_profile(self):
         path = filedialog.asksaveasfilename(

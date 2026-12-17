@@ -135,3 +135,8 @@ def apply_oc(api, profile):
 
 def reset_oc(api):
     api.reset_tuning()
+
+
+def oc_state(api):
+    """Arayüzün göstereceği overclock durumu (arka plan iş parçacığında okunur)."""
+    return {"support": api.auto_tuning_support(), "at_factory": api.tuning_at_factory()}

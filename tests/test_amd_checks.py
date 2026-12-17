@@ -82,3 +82,13 @@ def test_reset_oc():
     apply_oc(api, "fast")
     reset_oc(api)
     assert api.factory is True
+
+
+def test_oc_state_reads_support_and_factory():
+    from turbotune.checks.amd import oc_state
+
+    api = FakeAmd()
+    state = oc_state(api)
+    assert state == {"support": {"undervolt": True, "oc_gpu": True, "oc_vram": False}, "at_factory": True}
+    apply_oc(api, "cool")
+    assert oc_state(api)["at_factory"] is False

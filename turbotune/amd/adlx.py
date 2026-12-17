@@ -53,6 +53,8 @@ COLOR = {"hue": 5, "saturation": 9, "brightness": 13, "contrast": 17, "temperatu
 AUTO = {"undervolt": (3, 6, 9), "oc_gpu": (4, 7, 10), "oc_vram": (5, 8, 11)}
 
 _LISTENER_FN = C.CFUNCTYPE(C.c_bool, C.c_void_p, C.c_void_p)
+# AMD "bitti" haberini geç gönderebilir; dinleyici belleği program boyunca yaşamalı.
+_KEEP_ALIVE = []
 
 
 class AmdApi:
@@ -273,6 +275,7 @@ class AmdApi:
         callback = _LISTENER_FN(on_complete)
         vtbl = (C.c_void_p * 1)(C.cast(callback, C.c_void_p))
         listener = (C.c_void_p * 1)(C.addressof(vtbl))
+        _KEEP_ALIVE.append((callback, vtbl, listener))
         try:
             _check(
                 _call(auto, AUTO[kind][2], C.addressof(listener), argtypes=(C.c_void_p,)),
