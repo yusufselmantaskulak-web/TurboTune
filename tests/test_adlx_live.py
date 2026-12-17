@@ -24,3 +24,10 @@ def test_live_reads_display_and_tuning():
     low, high, cur = api.power_limit()
     assert low <= cur <= high
     assert api.sam_enabled() in (True, False, None)
+
+
+def test_live_gpu_metrics():
+    m = api.gpu_metrics()
+    assert 0 <= m["gpu_usage"] <= 100
+    assert 10 < m["gpu_temp"] < 110
+    assert m["vram_mb"] > 0

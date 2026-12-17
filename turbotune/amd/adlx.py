@@ -57,8 +57,25 @@ _LISTENER_FN = C.CFUNCTYPE(C.c_bool, C.c_void_p, C.c_void_p)
 _KEEP_ALIVE = []
 
 
+def _serialized(cls):
+    """Her genel metodu tek bir kilitle sarar: izleyici ve arayüz aynı anda AMD'ye çağrı yapmasın."""
+    for name, fn in list(vars(cls).items()):
+        if callable(fn) and not name.startswith("_"):
+            def wrap(fn=fn):
+                def inner(self, *a, **k):
+                    with self._lock:
+                        return fn(self, *a, **k)
+                inner._locked = True
+                inner.__name__ = fn.__name__
+                return inner
+            setattr(cls, name, wrap())
+    return cls
+
+
+@_serialized
 class AmdApi:
     def __init__(self, dll, system):
+        self._lock = threading.RLock()
         self._dll = dll
         self.system = system
         gpus = P()
@@ -230,6 +247,26 @@ class AmdApi:
         finally:
             _release(sam)
             _release(t1)
+
+    # --- canlı ölçüm ---
+    def gpu_metrics(self):
+        pm = P()
+        _check(_call(self.system, 9, C.byref(pm), argtypes=(PP,)), "ölçüm servisi")
+        metrics = P()
+        try:
+            _check(_call(pm, 18, self.gpu, C.byref(metrics), argtypes=(P, PP)), "GPU ölçümü")
+            out = {}
+            for key, index, ctype in (
+                ("gpu_usage", 4, C.c_double), ("gpu_clock", 5, C.c_int), ("gpu_temp", 7, C.c_double),
+                ("gpu_hotspot", 8, C.c_double), ("vram_mb", 12, C.c_int),
+            ):
+                value = ctype()
+                ok = _call(metrics, index, C.byref(value), argtypes=(C.POINTER(ctype),)) in OK
+                out[key] = round(value.value, 1) if ok else None
+            return out
+        finally:
+            _release(metrics)
+            _release(pm)
 
     # --- GPU ayarı (overclock) ---
     def tuning_at_factory(self):
