@@ -35,7 +35,7 @@ def parse_presentmon_line(header, line):
 
 def presentmon_path():
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
-    path = base / "PresentMon.exe"
+    path = base / "vendor" / "PresentMon.exe"
     return path if path.exists() else None
 
 

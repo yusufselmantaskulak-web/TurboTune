@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurboTune</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Menü">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#ffb02e"/><path d="M18 4 8 18h7l-2 10 11-15h-7l3-9z" fill="#161b22"/></svg>
+      <span>TurboTune</span>
+    </div>
+    <div id="nav"></div>
+    <div class="rail-foot">
+      <button class="chip" id="lang-btn" type="button">EN</button>
+      <span id="version" class="muted small"></span>
+    </div>
+  </nav>
+  <div class="main">
+    <header class="strip" id="strip" aria-live="polite"></header>
+    <main id="page" tabindex="-1"></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div class="row end" id="modal-actions"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
