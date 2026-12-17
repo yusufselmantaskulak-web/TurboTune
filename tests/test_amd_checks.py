@@ -89,6 +89,16 @@ def test_oc_state_reads_support_and_factory():
 
     api = FakeAmd()
     state = oc_state(api)
-    assert state == {"support": {"undervolt": True, "oc_gpu": True, "oc_vram": False}, "at_factory": True}
+    assert state == {"support": {"undervolt": True, "oc_gpu": True, "oc_vram": False}, "at_factory": True, "active": None}
     apply_oc(api, "cool")
     assert oc_state(api)["at_factory"] is False
+
+
+def test_oc_state_names_active_profile():
+    from turbotune.checks.amd import oc_state
+    api = FakeAmd()
+    assert oc_state(api)["active"] is None
+    apply_oc(api, "cool")
+    assert oc_state(api)["active"] == "cool"
+    reset_oc(api)
+    assert oc_state(api)["active"] is None

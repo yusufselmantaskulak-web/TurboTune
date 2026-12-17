@@ -33,7 +33,10 @@ def run():
             text = win.evaluate_js("document.querySelector('#page').innerText")
             errs = win.evaluate_js("window.__errs.splice(0)")
             bad = [w for w in ("Bir hata oldu", "Something went wrong", "undefined", "NaN") if w in (text or "")]
-            report[f"{lang}/{page}"] = {"len": len(text or ""), "bad": bad, "errs": errs}
+            box = win.evaluate_js("(p => ({h: p.clientHeight, sh: p.scrollHeight, vh: innerHeight}))(document.querySelector('#page'))")
+            if box["h"] > box["vh"]:
+                bad.append(f"kaydirma yok: sayfa {box['h']}px > pencere {box['vh']}px")
+            report[f"{lang}/{page}"] = {"len": len(text or ""), "bad": bad, "errs": errs, "scroll": box["sh"] > box["h"]}
     win.evaluate_js("lang='tr'")
     win.destroy()
 

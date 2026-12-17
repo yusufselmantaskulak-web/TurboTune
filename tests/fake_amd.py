@@ -56,6 +56,10 @@ class FakeAmd:
     def auto_tuning_support(self):
         return {"undervolt": True, "oc_gpu": True, "oc_vram": False}
 
+    def auto_tuning_current(self):
+        last = self.auto_started[-1] if self.auto_started else None
+        return {k: k == last for k in ("undervolt", "oc_gpu", "oc_vram")}
+
     def start_auto(self, kind, timeout=60):
         self.auto_started.append(kind)
         self.factory = False

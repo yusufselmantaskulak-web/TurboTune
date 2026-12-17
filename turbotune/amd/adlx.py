@@ -299,6 +299,16 @@ class AmdApi:
         finally:
             _release(auto)
 
+    def auto_tuning_current(self):
+        """Şu an hangi otomatik ayarın etkin olduğu (IsCurrent...)."""
+        auto = self._sub_tuning(12, 6, "IADLXGPUAutoTuning")
+        if not auto:
+            return {k: False for k in AUTO}
+        try:
+            return {k: self._bool(auto, idx[1]) for k, idx in AUTO.items()}
+        finally:
+            _release(auto)
+
     def start_auto(self, kind, timeout=60):
         auto = self._sub_tuning(12, 6, "IADLXGPUAutoTuning")
         if not auto:

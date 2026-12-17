@@ -29,7 +29,7 @@ const T = {
     oc_unsupported: "Bu ekran kartı için overclock henüz desteklenmiyor (şimdilik AMD Radeon). Windows ayarları yine çalışır.",
     oc_warning: "Overclock ekran kartını fabrika ayarının dışında çalıştırır. AMD'nin kendi otomatik ayarı kullanılır ve güvenli sınırlarda kalır; yine de oyunda donma olursa Fabrika Ayarına Dön'e bas.",
     oc_accept: "Anladım, overclock'u aç", oc_factory: "Fabrika Ayarına Dön",
-    oc_now_factory: "Şu an fabrika ayarında", oc_now_tuned: "Şu an ayarlanmış",
+    oc_now_factory: "Şu an fabrika ayarında", oc_now_tuned: "Şu an ayarlanmış", oc_active: "Aktif ✓", oc_now: "Şu an açık:",
     oc_cool: "Serin", oc_cool_d: "Otomatik undervolt. Daha az ısı ve ses; çoğu zaman daha stabil yüksek hız. İlk deneme için en iyisi.",
     oc_fast: "Hızlı", oc_fast_d: "Otomatik GPU overclock. Çekirdek hızını artırır.",
     oc_memory: "Bellek", oc_memory_d: "Otomatik VRAM overclock. Ekran kartı belleğini hızlandırır.",
@@ -75,7 +75,7 @@ const T = {
     oc_unsupported: "Overclocking isn't supported for this graphics card yet (AMD Radeon only for now). Windows settings still work.",
     oc_warning: "Overclocking runs the graphics card beyond factory settings. AMD's own automatic tuning is used and stays within safe limits; if a game freezes, press Reset to Factory.",
     oc_accept: "I understand, unlock overclocking", oc_factory: "Reset to Factory",
-    oc_now_factory: "Currently at factory settings", oc_now_tuned: "Currently tuned",
+    oc_now_factory: "Currently at factory settings", oc_now_tuned: "Currently tuned", oc_active: "Active ✓", oc_now: "Now on:",
     oc_cool: "Cool", oc_cool_d: "Automatic undervolt. Less heat and noise, often steadier high clocks. Best first try.",
     oc_fast: "Fast", oc_fast_d: "Automatic GPU overclock. Raises the core clock.",
     oc_memory: "Memory", oc_memory_d: "Automatic VRAM overclock. Speeds up video memory.",
@@ -446,12 +446,13 @@ PAGES.overclock = async el => {
   const s = await api("oc_state");
   if (!s) return;
   if (!s.supported) { el.innerHTML = `<div class="page-head"><h1>${t("overclock")}</h1></div><div class="empty">${t("oc_unsupported")}</div>`; return; }
+  if (s.active) ocUnlocked = true;
   const kinds = { cool: "undervolt", fast: "oc_gpu", memory: "oc_vram" };
-  el.innerHTML = `<div class="page-head"><h1 class="grow">${t("overclock")}</h1><span class="tag ${s.at_factory ? "" : "lock"}">${s.at_factory ? t("oc_now_factory") : t("oc_now_tuned")}</span></div>
+  el.innerHTML = `<div class="page-head"><h1 class="grow">${t("overclock")}</h1><span class="tag ${s.active ? "good" : s.at_factory ? "" : "lock"}">${s.active ? t("oc_now") + " " + t("oc_" + s.active) : s.at_factory ? t("oc_now_factory") : t("oc_now_tuned")}</span></div>
     <p class="notice" style="margin-bottom:18px">${t("oc_warning")}</p>
     ${!ocUnlocked ? `<button class="btn primary" id="unlock">${t("oc_accept")}</button>` : `
-      ${Object.entries(kinds).map(([p, k]) => `<div class="choice"><div class="grow"><h3>${t("oc_" + p)}</h3><p class="muted small">${t("oc_" + p + "_d")}</p></div>
-        ${s.support[k] ? `<button class="btn primary" data-p="${p}">${t("run")}</button>` : `<span class="tag">${t("unsupported")}</span>`}</div>`).join("")}
+      ${Object.entries(kinds).map(([p, k]) => `<div class="choice ${s.active === p ? "active" : ""}"><div class="grow"><h3>${t("oc_" + p)}</h3><p class="muted small">${t("oc_" + p + "_d")}</p></div>
+        ${s.active === p ? `<span class="tag good">${t("oc_active")}</span>` : s.support[k] ? `<button class="btn primary" data-p="${p}">${t("run")}</button>` : `<span class="tag">${t("unsupported")}</span>`}</div>`).join("")}
       <div class="row" style="margin-top:16px"><button class="btn danger" id="factory">${t("oc_factory")}</button></div>`}`;
   el.querySelector("#unlock")?.addEventListener("click", () => { ocUnlocked = true; render(); });
   el.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", async () => {
