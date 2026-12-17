@@ -42,3 +42,20 @@ def test_gamemode_disabled(tmp_path):
     db.set_setting("close_list", ["chrome.exe"])
     mode.on_game_start(Game("x", "X"))
     assert killed == [] and not any(r[1] == "/setactive" for r in sys.ran)
+
+
+class _Proc:
+    def __init__(self, name):
+        self.info = {"name": name}
+        self.terminated = False
+
+    def terminate(self):
+        self.terminated = True
+
+
+def test_kill_processes_never_touches_protected():
+    from turbotune.gamemode import kill_processes
+    procs = [_Proc(n) for n in ("csrss.exe", "explorer.exe", "vgc.exe", "MsMpEng.exe", "Discord.exe")]
+    killed = kill_processes(["CSRSS.exe", "explorer.exe", "vgc.exe", "msmpeng.exe", "discord.exe"], procs=procs)
+    assert killed == ["Discord.exe"]
+    assert [p.terminated for p in procs] == [False, False, False, False, True]

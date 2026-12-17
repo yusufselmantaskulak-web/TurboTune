@@ -8,12 +8,27 @@ from .checks.windows import PowerPlanCheck
 log = logging.getLogger(__name__)
 
 
-def kill_processes(names):
+# Windows'un, güvenliğin, hile korumasının ve TurboTune'un kendi süreçleri: asla kapatılmaz.
+PROTECTED = {
+    "system", "idle", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe",
+    "services.exe", "lsass.exe", "svchost.exe", "dwm.exe", "explorer.exe", "fontdrvhost.exe",
+    "sihost.exe", "ctfmon.exe", "spoolsv.exe", "audiodg.exe", "conhost.exe", "taskmgr.exe",
+    "msmpeng.exe", "nissrv.exe", "securityhealthservice.exe", "securityhealthsystray.exe",
+    "vgc.exe", "vgtray.exe", "easyanticheat.exe", "easyanticheat_eos.exe", "beservice.exe",
+    "turbotune.exe", "python.exe", "pythonw.exe", "presentmon.exe", "msedgewebview2.exe",
+}
+
+
+def is_protected(name):
+    return (name or "").lower() in PROTECTED
+
+
+def kill_processes(names, procs=None):
     import psutil
 
-    wanted = {n.lower() for n in names}
+    wanted = {n.lower() for n in names} - PROTECTED
     killed = []
-    for proc in psutil.process_iter(["name"]):
+    for proc in (procs if procs is not None else psutil.process_iter(["name"])):
         name = (proc.info.get("name") or "")
         if name.lower() in wanted:
             try:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import __version__, autostart, i18n
 from .checks.amd import apply_oc, oc_state, reset_oc
+from .gamemode import is_protected
 from .checks.base import Status
 from .checks.info import BiosRebootAction, bios_steps
 from .metrics import sample
@@ -330,7 +331,7 @@ class WebApi:
         for p in psutil.process_iter(["name", "memory_info"]):
             name = p.info.get("name") or ""
             mem = p.info.get("memory_info")
-            if not name or not mem or name.lower() in ("system", "idle", "registry", "svchost.exe"):
+            if not name or not mem or is_protected(name):
                 continue
             seen[name] = seen.get(name, 0) + mem.rss
         top = sorted(seen.items(), key=lambda kv: -kv[1])[:40]
