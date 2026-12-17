@@ -1,4 +1,4 @@
 """PyInstaller giriş noktası."""
-from turbotune.gui import main
+from turbotune.app import main
 
 main()
