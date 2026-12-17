@@ -1,61 +1,61 @@
 # ⚡ TurboTune
 
-**Windows için güvenli FPS ve gecikme optimizasyon aracı.** Bilgisayarını tarar, donanımını algılar,
-oyunlar için en iyi ayarları tek tuşla uygular. Her değişiklik yedeklenir ve geri alınabilir.
+**Windows için oyun yardımcısı.** Bilgisayarını ayarlar, oyun süreni ve FPS'ini kaydeder, ayarların
+gerçekten işe yarayıp yaramadığını sayılarla gösterir. Her değişiklik yedeklenir ve geri alınabilir.
 
-> 🇬🇧 **English:** TurboTune scans your Windows PC, detects your hardware and applies safe,
-> reversible gaming tweaks with one click: Windows settings, AMD Software (Adrenalin) settings,
-> optional AMD auto-overclocking, and a "save my settings" profile you can share. No drivers are
-> installed and no game files are touched, so it is safe with anti-cheat systems like Vanguard.
+> 🇬🇧 **English:** TurboTune is a Windows gaming companion. It applies safe, reversible tweaks
+> (Windows + AMD Software), tracks play time and FPS per game in the background, compares FPS
+> before and after tuning, auto-boosts when a game starts, and monitors temperatures live.
+> No drivers, no game-file access — safe with anti-cheat systems like Vanguard.
 
-## Ne yapar?
+## Özellikler
 
-| Bölüm | Neler var |
+| Sayfa | Ne yapar |
 |---|---|
-| **Genel Bakış** | İşlemci, ekran kartı, RAM, anakart, ekran Hz'i otomatik algılanır |
-| **Optimizasyon** | Güç planı, Oyun Modu, GPU zamanlama, Xbox arka plan kaydı, pencereli oyun iyileştirmesi, fare ivmesi, geçici dosyalar, sürücü yaşı |
-| **AMD Software** | Anti-Lag, Chill, Radeon Super Resolution, Enhanced Sync, FreeSync, VSync, Boost, Görüntü Keskinleştirme |
-| **Overclock** *(isteğe bağlı)* | AMD'nin kendi otomatik ayarları: Undervolt, GPU OC, VRAM OC + Fabrika Ayarına Dön |
-| **Profiller** | AMD ayarlarını ve renkleri dosyaya kaydet, geri yükle, arkadaşınla paylaş |
+| **Ana Sayfa** | 0–100 Sistem Puanı göstergesi, bugünkü/haftalık oyun süresi, seri, son oturum |
+| **Optimizasyon** | Güç planı, Oyun Modu, GPU zamanlama, Xbox kaydı, fare ivmesi, AMD Anti-Lag / Chill / RSR / FreeSync / VSync… tek tuşla |
+| **Oyunlar** | Steam, Epic ve Riot kütüphanen + oyun başına süre + 7 günlük grafik |
+| **Performans** | Her oturumun ortalama FPS'i, %1 low'u, GPU sıcaklığı; **Önce / Sonra** karşılaştırması |
+| **Canlı İzleme** | GPU sıcaklık/kullanım, CPU, RAM, VRAM ve oyundayken anlık FPS |
+| **Ağ** | Sunuculara gecikme testi, DNS seçimi |
+| **Başlangıç** | Windows ile açılan programları aç/kapat (önemli olanlar işaretli) |
+| **Overclock** | AMD'nin otomatik ayarları: Serin (undervolt), Hızlı, Bellek + Fabrika ayarı |
+| **Profiller** | AMD ayarlarını kaydet / yükle / paylaş |
 | **BIOS** | Tek tuşla BIOS'a yeniden başlat + anakartına özel XMP ve Re-Size BAR adımları |
+| **Ayarlar** | Otomatik Oyun Modu, kapatılacak programlar, sıcaklık uyarısı, Windows ile başlat |
 
-**⚡ Hepsini Etkinleştir** tuşu sadece çoğu kaynağın üzerinde anlaştığı güvenli ayarları uygular.
-Tartışmalı olanlar (Radeon Boost, keskinleştirme) isteğe bağlıdır.
+**Arka planda:** Saatin yanındaki simge olarak çalışır. Oyun açılınca algılar, süreyi ve FPS'i kaydeder,
+güç planını yükseltir; oyun bitince özet bildirimi gösterir. Ekran kartı çok ısınırsa uyarır. Windows bir
+ayarı geri alırsa haber verir. Pazartesileri haftalık özet gelir.
 
-## Güvenlik
+## Güvenlik ve gizlilik
 
-- Hiçbir şey sormadan değişmez; uygulamadan önce liste gösterilir.
-- Her değişikliğin eski hali `%LOCALAPPDATA%\TurboTune\backup.json` dosyasına yazılır, **Hepsini Geri Al** ile döner.
-- Tek istisna geçici dosya silmedir; ayrıca uyarılır.
-- **Sürücü yüklemez**, WinRing0 gibi eski sürücüleri kullanmaz, oyun dosyalarına dokunmaz.
-- BIOS ayarlarını Windows'tan değiştirmeye çalışmaz (anakartı bozabilir); sadece yol gösterir.
+- Hiçbir şey sormadan değişmez; her değişikliğin eski hali yedeklenir, **Hepsini Geri Al** ile döner.
+- Veriler sadece bilgisayarında: `%LOCALAPPDATA%\TurboTune\` (data.db, log.txt). İnternete veri gönderilmez.
+- Sürücü yüklemez; oyun dosyalarına ve süreçlerine dokunmaz. FPS ölçümü Intel'in imzalı
+  [PresentMon](https://github.com/GameTechDev/PresentMon) aracıyla, Windows'un kendi olay kayıtlarından yapılır.
+- BIOS'u Windows'tan değiştirmeye çalışmaz; sadece yol gösterir.
 
 ## Kurulum
 
-[Releases](../../releases) sayfasından `TurboTune.exe` dosyasını indir ve çalıştır.
-Yönetici izni ister, çünkü güç planı ve GPU zamanlama gibi ayarlar bunu gerektirir.
-
-## Destek
-
-| Donanım | Durum |
-|---|---|
-| Windows 10 / 11 | ✅ Tüm Windows ayarları |
-| AMD Radeon (RX 5000 ve üstü) | ✅ AMD Software ayarları + overclock |
-| NVIDIA / Intel ekran kartı | ✅ Windows ayarları · ⏳ kart ayarları yakında |
-| Laptop | ✅ Algılanır |
+[Releases](../../releases) sayfasından `TurboTune.exe` dosyasını indir ve çalıştır (yönetici izni ister).
+Windows 10/11 ve Microsoft Edge WebView2 gerekir (Windows 11'de hazır gelir).
+İmzasız olduğu için Windows SmartScreen "Yine de çalıştır" isteyebilir.
 
 ## Geliştiriciler için
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest -q          # testler
-python run.py                # uygulamayı çalıştır
-./build.ps1                  # dist/TurboTune.exe üretir
+python -m pytest -q             # birim testleri
+python tools/ui_smoke.py        # arayüz duman testi (gizli pencere)
+python run.py                   # uygulamayı çalıştır
+./build.ps1                     # dist/TurboTune.exe
 ```
 
-AMD ayarları, sürücüyle gelen `amdadlx64.dll` üzerinden [AMD ADLX](https://gpuopen.com/adlx/)
-ile `ctypes` kullanılarak yapılır; derleyici gerekmez.
+AMD ayarları sürücüyle gelen `amdadlx64.dll` üzerinden [AMD ADLX](https://gpuopen.com/adlx/) ile `ctypes`
+kullanılarak yapılır; derleyici gerekmez.
 
 ## Lisans
 
-MIT. AMD, Radeon, FreeSync ve Adrenalin AMD'nin ticari markalarıdır; bu proje AMD ile bağlantılı değildir.
+MIT. PresentMon © Intel (MIT, `vendor/PresentMon-LICENSE.txt`). AMD, Radeon, FreeSync ve Adrenalin
+AMD'nin ticari markalarıdır; bu proje AMD, Intel veya Riot ile bağlantılı değildir.
