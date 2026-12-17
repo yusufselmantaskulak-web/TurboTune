@@ -57,5 +57,25 @@ Hedef donanım (kullanıcınınki): Ryzen 5 5600, Radeon RX 6600, MSI B550, 32 G
 | AMD sürücü | Bilgi | GPU adı ve sürücü sürümü/tarihi; eskiyse uyarı |
 | Geçici dosyalar | Değiştirilebilir | %TEMP% boyutunu gösterir, onayla siler (geri alınamaz, açıkça belirtilir) |
 
+## Güncelleme (aynı gün, kullanıcıyla konuşmadan sonra)
+Kullanıcı kararları:
+- Bot donanımı **otomatik algılar** (CPU, GPU, ekran, OS, laptop/masaüstü) ve sadece o bilgisayarda
+  çalışan seçenekleri gösterir.
+- Bot ayarları **rehber yerine kendisi yapar**; yapamadığı tek şey BIOS (Windows'tan güvenle
+  değiştirilemez). BIOS için: tek tuşla BIOS'a yeniden başlatma + anakarta özel adımlar.
+- **AMD Software ayarları** (Anti-Lag, Chill, Boost, RSR, Enhanced Sync, VSync, FreeSync, renkler)
+  bot tarafından okunur/değiştirilir. Kaynak: AMD ADLX, sistemde yüklü `amdadlx64.dll`, Python
+  `ctypes` ile vtable üzerinden (derleyici gerekmez). Okuma testi kullanıcının makinesinde başarılı.
+- **Overclock isteğe bağlı**: varsayılan kapalı, uyarı ekranı. AMD'nin kendi otomatik ayarları
+  kullanılır (Otomatik Undervolt / GPU OC / VRAM OC), geri alma = Fabrika ayarına dön.
+- **Ayarlarımı Kaydet / Yükle**: AMD ayarları + renkler JSON profile yazılır, başkası yükleyebilir.
+- "Hepsini Etkinleştir" tek tuşu: araştırmada çoğu kaynağın anlaştığı ayarlar (Anti-Lag açık,
+  Chill/RSR/Enhanced Sync kapalı, FreeSync açık, VSync "uygulama belirlesin") + Windows ayarları.
+  Tartışmalı olanlar (Boost, Görüntü Keskinleştirme) isteğe bağlı, otomatik değil.
+- Arayüz: koyu, oyun programı tarzı. Dil: Türkçe + İngilizce.
+- WinRing0 vb. eski sürücüler **asla** kullanılmaz (Defender/Vanguard engeller).
+
+Bu sürümde yok (v2): NVIDIA ayarları (nvidia-smi), Ryzen Master ile CPU ayarı, FPS ölçümü.
+
 ## Builder'a kalanlar
 Arayüz yerleşimi, renkler, dosya adları, test ayrıntıları.

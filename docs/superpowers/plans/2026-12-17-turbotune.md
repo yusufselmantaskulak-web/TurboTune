@@ -58,32 +58,52 @@ Values:
 - [ ] Tests per check: scan GOOD/IMPROVE with fake data, apply+revert round trip; `test_windowed_merge_keeps_other_pairs`; `test_power_plan_parses_turkish_output`.
 - [ ] Fail → implement → PASS → commit.
 
-### Task 3: Bilgi kontrolleri (RAM/XMP, AMD sürücü, arka plan, geçici dosyalar)
+### Task 3: Donanım algılama + bilgi kontrolleri
 
-**Files:** Create `turbotune/checks/info.py`, `tests/test_info_checks.py`
+**Files:** Create `turbotune/hardware.py`, `turbotune/checks/info.py`, `tests/test_hardware.py`, `tests/test_info_checks.py`
 
 **Produces:**
-- `RamXmpCheck`: `ps_json` of `Win32_PhysicalMemory | Select Speed,ConfiguredClockSpeed`. IMPROVE if any configured < speed, detail includes MSI BIOS steps ("DEL ile BIOS → OC → A-XMP / Extended Memory Profile → Profile 1 → F10"); else INFO/GOOD with "RAM X MHz'de çalışıyor. Kutusunda daha yüksek yazıyorsa XMP'yi aç."
-- `GpuDriverCheck(today: date)`: `Win32_VideoController Name,DriverVersion,DriverDate`; IMPROVE if driver date older than 180 days, else GOOD; detail names GPU + version.
-- `BackgroundAppsCheck`: top 5 processes by working set (MB) excluding System/Idle; INFO with list.
-- `TempFilesCheck(temp_dir)`: scan sums file sizes; IMPROVE if > 500 MB else GOOD; `can_apply=True, reversible=False`; apply deletes files/dirs, skipping errors, returns `{"deleted": n, "skipped": m, "freed_mb": x}`.
+- `hardware.detect(sys) -> Hardware` dataclass: `cpu: str`, `cpu_vendor: "AMD"|"Intel"|"?"`, `gpus: list[str]`, `gpu_vendor: "AMD"|"NVIDIA"|"Intel"|"?"` (ilk ayrık kart önceliklidir), `ram_gb: float`, `board: str`, `board_vendor: str`, `is_laptop: bool` (ChassisTypes 8,9,10,14,31,32 → laptop), `os: str`. Tek `ps_json` çağrısı (anahtar: `"TurboTuneHW"`).
+- `RamXmpCheck`, `GpuDriverCheck(today)`, `BackgroundAppsCheck`, `TempFilesCheck(temp_dir)` — eski Task 3'teki gibi. `RamXmpCheck` ve SAM rehberi `bios_steps(board_vendor, feature)` fonksiyonundan adım metni alır (MSI, ASUS, Gigabyte, ASRock, diğer). 
+- `BiosRebootAction`: `run(["shutdown", "/r", "/fw", "/t", "5"])` — GUI'de onaylı tuş.
 
-- [ ] Tests: `test_ram_xmp_off`, `test_ram_ok`, `test_driver_old`, `test_temp_skips_locked_file` (fake a failing delete via a patched `os.remove`), `test_background_lists_top5`.
-- [ ] Fail → implement → PASS → commit.
+- [ ] Tests: `test_detect_amd_desktop`, `test_detect_laptop_nvidia`, `test_ram_xmp_off`, `test_ram_ok`, `test_driver_old`, `test_temp_skips_locked_file`, `test_background_lists_top5`, `test_bios_steps_msi_xmp`.
 
-### Task 4: Engine
+### Task 4: ADLX köprüsü (AMD)
+
+**Files:** Create `turbotune/amd/__init__.py`, `turbotune/amd/adlx.py`, `tests/test_adlx_live.py` (AMD yoksa skip; sadece OKUR)
+
+**Produces:** `open_amd() -> AmdApi | None` (DLL yok/başlatılamıyorsa None). `AmdApi`:
+`gpu_name() -> str`; `get_flag(name) -> bool|None` / `set_flag(name, value: bool)` for names `anti_lag, chill, boost, sharpening, enhanced_sync, frtc, rsr, freesync`; `get_vsync() -> int|None` / `set_vsync(mode)` (0 her zaman kapalı, 1 uygulama belirlesin-kapalı, 2 uygulama belirlesin-açık, 3 her zaman açık); `get_color() -> dict` (hue, saturation, brightness, contrast, temperature) / `set_color(dict)`; `refresh_rate() -> float`; `sam_enabled() -> bool|None`; `tuning_at_factory() -> bool`; `reset_tuning()`; `auto_tuning_support() -> dict[str,bool]` (undervolt, oc_gpu, oc_vram); `start_auto(kind)`; `power_limit() -> (min,max,cur)|None` / `set_power_limit(v)`.
+Vtable indeksleri ADLX 1.4 C başlıklarından (spike ile doğrulandı): System{GetGPUs:1, GetDisplaysServices:3, Get3DSettingsServices:7, GetGPUTuningServices:8}; 3DServices{AntiLag:3, Chill:4, Boost:5, Sharpen:6, EnhSync:7, VSync:8, FRTC:9, RSR:14 (GPU parametresi yok)}; flag arayüzleri IsSupported:3, IsEnabled:4, SetEnabled: AntiLag/EnhSync/FreeSync/RSR 5, Chill 8, Boost/Sharpen/FRTC 7; VSync GetMode:5 SetMode:6; DisplayServices{GetDisplays:4, GetFreeSync:9, GetCustomColor:16}; CustomColor Get hue5 sat9 bright13 contrast17 temp21, Set +1; Tuning{IsAtFactory:4, ResetToFactory:5, IsSupportedAutoTuning:6, IsSupportedManualPowerTuning:11, GetAutoTuning:12, GetManualPowerTuning:17}, Tuning1.GetSmartAccessMemory:18.
+
+- [ ] Live test (read-only): `test_live_reads_flags` — `open_amd()` döner, `get_flag("anti_lag")` bool'dur, `get_color()["temperature"] > 0`.
+
+### Task 5: AMD kontrolleri + overclock profilleri
+
+**Files:** Create `turbotune/checks/amd.py`, `tests/fake_amd.py`, `tests/test_amd_checks.py`
+
+**Produces:** `amd_checks(api) -> list[Check]`: `AmdFlagCheck(flag, desired, title, description, auto=True)` for anti_lag→True, chill→False, rsr→False, enhanced_sync→False, freesync→True; `boost`, `sharpening` `auto=False` (INFO, elle seçilebilir); `VSyncCheck` desired 1; `SamCheck` (INFO + BIOS rehberi). Check sınıflarına `auto: bool` niteliği eklenir (Windows kontrolleri True). Kontroller `sys` yerine kurucuda verilen `api`'yi kullanır.
+`OC_PROFILES = {"cool": ["undervolt"], "light": ["oc_gpu"], "medium": ["oc_gpu","oc_vram","power_max"]}`; `apply_oc(api, profile)`, `reset_oc(api)`.
+
+- [ ] Tests: `test_flag_roundtrip`, `test_unsupported_flag_is_info`, `test_vsync_roundtrip`, `test_oc_medium_sets_power_max`, `test_reset_oc`.
+
+### Task 6: Profil kaydet/yükle
+
+**Files:** Create `turbotune/profile.py`, `tests/test_profile.py`
+**Produces:** `snapshot(api) -> dict` (`{"format":1,"gpu":name,"flags":{...},"vsync":int,"color":{...}}`, desteklenmeyenler atlanır); `apply_profile(api, data) -> list[str]` (uyarılar: farklı GPU, desteklenmeyen ayar); `save(path, data)`, `load(path) -> dict` (bozuk dosya → `ValueError` Türkçe mesaj).
+- [ ] Tests: `test_snapshot_roundtrip`, `test_load_corrupt_raises`, `test_apply_warns_other_gpu`.
+
+### Task 7: Engine
 
 **Files:** Create `turbotune/engine.py`, `tests/test_engine.py`
+**Produces:** `Engine(system, checks, store)`; `scan_all()`, `apply(ids)`, `apply_auto()` (auto=True ve IMPROVE olanlar), `revert_all()`, `has_backup()`; `build_checks(system, hw, api) -> list[Check]` (AMD yoksa AMD kontrolleri yok).
+- [ ] Tests: `test_scan_error_isolated`, `test_apply_twice_keeps_original_backup`, `test_revert_all_clears_store`, `test_apply_auto_skips_manual`.
 
-**Produces:** `default_checks() -> list[Check]`; `Engine(system, checks, store)`; `scan_all() -> dict[id, CheckResult]` (exceptions → `ERROR` with message); `apply(ids) -> dict[id, str]` messages (saves backup only for reversible checks, via `store.save`); `revert_all() -> dict[id, str]` (reverts each stored id then `store.remove`); `has_backup() -> bool`.
+### Task 8: Koyu arayüz, i18n, paketleme, README
 
-- [ ] Tests: `test_scan_error_isolated`, `test_apply_twice_keeps_original_backup`, `test_revert_all_clears_store`.
-- [ ] Fail → implement → PASS → commit.
-
-### Task 5: Arayüz, paketleme, README
-
-**Files:** Create `turbotune/gui.py`, `turbotune/__main__.py`, `build.ps1`, `README.md`, `LICENSE` (MIT), `.gitignore`, `requirements-dev.txt`
-
-- GUI: başlık + donanım özeti; ttk.Treeview sütunları Durum / Ayar / Açıklama, kategoriye göre gruplu; durum ikonları ✅ ⚠️ ℹ️ ❌; uygulanabilir IMPROVE satırları önceden seçili; butonlar "Tara", "Seçilenleri Uygula", "Hepsini Geri Al"; uygulama öncesi onay penceresi (geri alınamayanlar ayrıca belirtilir); yeniden başlatma/oturum kapatma gerekenler sonuçta söylenir. Tarama arka plan iş parçacığında.
+**Files:** Create `turbotune/i18n.py`, `turbotune/gui.py`, `turbotune/__main__.py`, `build.ps1`, `README.md`, `LICENSE` (MIT), `requirements-dev.txt`
+- Sekmeler: Genel Bakış (donanım), Optimizasyon (liste + "Hepsini Etkinleştir" + "Geri Al"), Overclock (uyarı onayı, profiller Serin/Hafif/Orta/Fabrika; AMD değilse "bu kart için yakında"), Profiller (Kaydet/Yükle), BIOS (BIOS'a yeniden başlat + adımlar).
+- Renkler: arka plan #0f1115, panel #181b22, vurgu #ff4655, metin #e8e8e8.
 - `build.ps1`: `python -m PyInstaller --onefile --windowed --uac-admin --name TurboTune turbotune/__main__.py`.
-- [ ] Smoke: `python -c "import turbotune.gui"`; build exe; exe dosyası `dist/TurboTune.exe` oluşur. Commit.
+- [ ] Smoke: `python -c "import turbotune.gui"`; build; `dist/TurboTune.exe` var.
